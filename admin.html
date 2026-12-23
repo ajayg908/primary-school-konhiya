@@ -178,8 +178,11 @@
           const d = docSnap.data();
           const imgHtml = d.imageUrl ? `<img src="${d.imageUrl}" alt="${d.title}">` : "";
           const ytId = getYouTubeId(d.videoUrl);
-          const videoHtml = ytId ? `<div class="video-box"><iframe src="https://www.youtube.com/embed/${ytId}" allowfullscreen></iframe></div>` : "";
-          list.innerHTML += `
+const igMatch = d.videoUrl ? d.videoUrl.match(/instagram\.com\/(?:reel|p|tv)\/([a-zA-Z0-9_-]+)/) : null;
+const videoHtml = ytId
+  ? `<div class="video-box"><iframe src="https://www.youtube.com/embed/${ytId}" allowfullscreen></iframe></div>`
+  : (igMatch ? `<div style="margin-top:8px;"><iframe src="https://www.instagram.com/p/${igMatch[1]}/embed/" width="100%" height="450" frameborder="0" scrolling="no" style="border:1px solid #e2e8f0; border-radius:6px; background:#fff;"></iframe></div>` : "");
+  list.innerHTML += `
             <div class="post-card">
               <span class="badge">${d.category}</span>
               <h4 style="margin:6px 0;">${d.title}</h4>
