@@ -1,1 +1,191 @@
-admin.html
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - प्राथमिक विद्यालय कोन्हियाँ</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: #f0f4f8; margin: 0; padding: 15px; color: #1e293b; }
+    .container { max-width: 550px; margin: 20px auto; background: #ffffff; padding: 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    h2, h3 { color: #123c67; text-align: center; margin-top: 0; }
+    input, textarea, select, button { width: 100%; padding: 11px; margin: 8px 0; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 15px; }
+    button { background: #123c67; color: white; border: none; font-weight: bold; cursor: pointer; }
+    button:hover { background: #155b91; }
+    .btn-logout { background: #dc2626; margin-top: 15px; }
+    .btn-del { background: #ef4444; padding: 6px 10px; width: auto; font-size: 13px; margin-top: 8px; }
+    .msg { text-align: center; font-size: 14px; margin-top: 8px; font-weight: bold; }
+    .error { color: #dc2626; }
+    .success { color: #16a34a; }
+    #dashboard { display: none; }
+    .post-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-top: 10px; text-align: left; }
+    .post-card img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 6px; margin-top: 8px; }
+    .badge { display: inline-block; background: #e0f2fe; color: #0369a1; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+    .back-link { display: block; text-align: center; margin-top: 15px; color: #155b91; text-decoration: none; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. लॉगिन बॉक्स -->
+  <div class="container" id="loginBox">
+    <h2>🔒 प्रधानाध्यापक / शिक्षक लॉगिन</h2>
+    <p style="text-align:center; font-size:14px; color:#475569;">प्राथमिक विद्यालय कोन्हियाँ</p>
+    <input type="email" id="email" placeholder="ईमेल ID दर्ज करें">
+    <input type="password" id="password" placeholder="पासवर्ड दर्ज करें">
+    <button onclick="loginUser()">लॉगिन करें</button>
+    <p id="loginMsg" class="msg error"></p>
+    <a href="index.html" class="back-link">← मुख्य वेबसाइट पर वापस जाएं</a>
+  </div>
+
+  <!-- 2. Admin डैशबोर्ड -->
+  <div class="container" id="dashboard">
+    <h2>📋 Admin Dashboard</h2>
+    <p style="text-align:center; font-size:13px; color:#475569;">लॉगिन: <span id="userEmail"></span></p>
+
+    <label><b>श्रेणी चुनें:</b></label>
+    <select id="category">
+      <option value="सूचना">📢 सूचना जारी करें</option>
+      <option value="प्रार्थना सभा">🙏 प्रार्थना सभा</option>
+      <option value="कविता">📝 कविता जोड़ें</option>
+      <option value="उपलब्धियाँ">🏆 उपलब्धियाँ</option>
+      <option value="बाल कोना">📚 बाल कोना</option>
+      <option value="फोटो गैलरी">🖼️ फोटो गैलरी</option>
+    </select>
+
+    <input type="text" id="title" placeholder="शीर्षक लिखें (जैसे: आज की प्रार्थना सभा)">
+    <textarea id="content" rows="4" placeholder="कविता, सूचना या गतिविधि का विवरण लिखें..."></textarea>
+    <input type="url" id="imageUrl" placeholder="फोटो का लिंक (वैकल्पिक / Optional)">
+
+    <button onclick="publishPost()" id="publishBtn">Publish करें</button>
+    <p id="postMsg" class="msg"></p>
+
+    <hr style="margin:20px 0; border:0; border-top:1px solid #cbd5e1;">
+    <h3>पहले से जोड़ी गई पोस्ट</h3>
+    <div id="postsList">लोड हो रहा है...</div>
+
+    <button class="btn-logout" onclick="logoutUser()">लॉगआउट करें</button>
+    <a href="index.html" class="back-link">← मुख्य वेबसाइट देखें</a>
+  </div>
+
+  <!-- Firebase कनेक्शन -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCNrsc3ym84lqr_r42q8s6dyn3GAkjlk2A",
+      authDomain: "primary-school-konhiya.firebaseapp.com",
+      projectId: "primary-school-konhiya",
+      storageBucket: "primary-school-konhiya.firebasestorage.app",
+      messagingSenderId: "414170867267",
+      appId: "1:414170867267:web:f274cfa710a1b4fd2056f6",
+      measurementId: "G-20DF1TNNTG"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        document.getElementById('loginBox').style.display = 'none';
+        document.getElementById('dashboard').style.display = 'block';
+        document.getElementById('userEmail').innerText = user.email;
+        loadPosts();
+      } else {
+        document.getElementById('loginBox').style.display = 'block';
+        document.getElementById('dashboard').style.display = 'none';
+      }
+    });
+
+    window.loginUser = () => {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+      const msg = document.getElementById('loginMsg');
+      msg.innerText = "जाँच हो रही है...";
+      signInWithEmailAndPassword(auth, email, password)
+        .then(() => { msg.innerText = ""; })
+        .catch(() => { msg.innerText = "गलत ईमेल या पासवर्ड! कृपया फिर से जाँचें।"; });
+    };
+
+    window.logoutUser = () => signOut(auth);
+
+    window.publishPost = async () => {
+      const category = document.getElementById('category').value;
+      const title = document.getElementById('title').value.trim();
+      const content = document.getElementById('content').value.trim();
+      const imageUrl = document.getElementById('imageUrl').value.trim();
+      const postMsg = document.getElementById('postMsg');
+      const btn = document.getElementById('publishBtn');
+
+      if (!title || !content) {
+        postMsg.className = "msg error";
+        postMsg.innerText = "कृपया शीर्षक और विवरण दोनों लिखें।";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = "सेव हो रहा है...";
+      try {
+        await addDoc(collection(db, "school_posts"), {
+          category,
+          title,
+          content,
+          imageUrl,
+          createdAt: serverTimestamp()
+        });
+        postMsg.className = "msg success";
+        postMsg.innerText = "पोस्ट सफलतापूर्वक सेव हो गई!";
+        document.getElementById('title').value = "";
+        document.getElementById('content').value = "";
+        document.getElementById('imageUrl').value = "";
+        loadPosts();
+      } catch (e) {
+        postMsg.className = "msg error";
+        postMsg.innerText = "एरर: " + e.message;
+      }
+      btn.disabled = false;
+      btn.innerText = "Publish करें";
+    };
+
+    async function loadPosts() {
+      const list = document.getElementById('postsList');
+      list.innerHTML = "लोड हो रहा है...";
+      try {
+        const q = query(collection(db, "school_posts"), orderBy("createdAt", "desc"));
+        const snap = await getDocs(q);
+        if (snap.empty) {
+          list.innerHTML = "<p style='text-align:center; color:#64748b;'>अभी कोई पोस्ट नहीं है।</p>";
+          return;
+        }
+        list.innerHTML = "";
+        snap.forEach((docSnap) => {
+          const d = docSnap.data();
+          const imgHtml = d.imageUrl ? `<img src="${d.imageUrl}" alt="${d.title}">` : "";
+          list.innerHTML += `
+            <div class="post-card">
+              <span class="badge">${d.category}</span>
+              <h4 style="margin:6px 0;">${d.title}</h4>
+              <p style="margin:4px 0; font-size:14px; white-space:pre-wrap;">${d.content}</p>
+              ${imgHtml}
+              <br>
+              <button class="btn-del" onclick="deletePost('${docSnap.id}')">🗑️ डिलीट करें</button>
+            </div>
+          `;
+        });
+      } catch (e) {
+        list.innerHTML = "<p class='msg error'>डेटा लोड नहीं हो सका। Firebase Rules जाँचें।</p>";
+      }
+    }
+
+    window.deletePost = async (id) => {
+      if (confirm("क्या आप वाकई इस पोस्ट को हटाना चाहते हैं?")) {
+        await deleteDoc(doc(db, "school_posts", id));
+        loadPosts();
+      }
+    };
+  </script>
+</body>
+</html>
+
