@@ -67,5 +67,10 @@ document.getElementById('admissionForm').addEventListener('submit',e=>{e.prevent
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function showResult(){document.getElementById('resultMsg').textContent=lang==='hi'?'अभी कोई वास्तविक परिणाम डेटा अपलोड नहीं किया गया है। कृपया विद्यालय से संपर्क करें।':'No actual result data is uploaded yet. Please contact the school.';}
 function addNotice(){let v=document.getElementById('newNotice').value.trim();if(!v)return;let li=document.createElement('li');let b=document.createElement('strong');b.textContent=v;let t=document.createElement('time');t.textContent=new Date().toLocaleDateString();li.append(b,t);document.getElementById('noticeList').prepend(li);document.getElementById('newNotice').value='';}
-</script>
+</script><div style="text-align:center; padding:15px; background:#123c67; margin-top:20px;">
+  <a href="admin.html" style="color:white; text-decoration:none; font-weight:bold; border:1px solid white; padding:8px 16px; border-radius:5px; display:inline-block;">
+    🔒 Admin / शिक्षक लॉगिन
+  </a>
+</div>
+
 </body></html>
