@@ -338,6 +338,89 @@ countVisitor();
   }
   showLivePosts();
 </script>
+<!-- फ़ोटो और वीडियो फुल-स्क्रीन + ज़ूम (Lightbox) -->
+<div id="mediaModal" style="display:none;position:fixed;z-index:9999;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.94);justify-content:center;align-items:center;flex-direction:column;overflow:auto;">
+  <span onclick="closeMediaModal()" style="position:fixed;top:15px;right:20px;color:#fff;font-size:36px;font-weight:bold;cursor:pointer;z-index:10000;line-height:1;">&times;</span>
+  
+  <!-- फ़ोटो के लिए -->
+  <img id="modalImg" style="display:none;max-width:95%;max-height:80%;border-radius:8px;transition:transform 0.25s ease;cursor:zoom-in;" onclick="toggleZoom()">
+  
+  <!-- वीडियो के लिए -->
+  <video id="modalVideo" controls playsinline style="display:none;max-width:95%;max-height:82%;border-radius:8px;background:#000;"></video>
+  
+  <!-- ज़ूम कंट्रोल (सिर्फ़ फ़ोटो के लिए दिखेगा) -->
+  <div id="zoomControls" style="position:fixed;bottom:20px;display:none;gap:12px;z-index:10000;">
+    <button onclick="zoomImg(0.4)" style="padding:8px 16px;font-size:18px;border:none;border-radius:6px;background:#e5b84b;color:#123c67;font-weight:bold;cursor:pointer;">+</button>
+    <button onclick="zoomImg(-0.4)" style="padding:8px 16px;font-size:18px;border:none;border-radius:6px;background:#e5b84b;color:#123c67;font-weight:bold;cursor:pointer;">−</button>
+    <button onclick="resetZoom()" style="padding:8px 16px;font-size:14px;border:none;border-radius:6px;background:#fff;color:#123c67;font-weight:bold;cursor:pointer;">रीसेट</button>
+  </div>
+</div>
+
+<script>
+  let currentScale = 1;
+
+  function openMediaModal(type, src) {
+    const modal = document.getElementById("mediaModal");
+    const img = document.getElementById("modalImg");
+    const video = document.getElementById("modalVideo");
+    const controls = document.getElementById("zoomControls");
+
+    // पहले दोनों को रीसेट करें
+    img.style.display = "none";
+    video.style.display = "none";
+    controls.style.display = "none";
+    video.pause();
+
+    if (type === "img") {
+      currentScale = 1;
+      img.src = src;
+      img.style.transform = "scale(1)";
+      img.style.display = "block";
+      controls.style.display = "flex";
+    } else if (type === "video") {
+      video.src = src;
+      video.style.display = "block";
+      video.play();
+    }
+
+    modal.style.display = "flex";
+  }
+
+  function closeMediaModal() {
+    const video = document.getElementById("modalVideo");
+    video.pause();
+    video.src = "";
+    document.getElementById("mediaModal").style.display = "none";
+  }
+
+  function zoomImg(step) {
+    currentScale = Math.min(Math.max(1, currentScale + step), 4);
+    document.getElementById("modalImg").style.transform = "scale(" + currentScale + ")";
+  }
+
+  function resetZoom() {
+    currentScale = 1;
+    document.getElementById("modalImg").style.transform = "scale(1)";
+  }
+
+  function toggleZoom() {
+    currentScale = currentScale > 1 ? 1 : 2;
+    document.getElementById("modalImg").style.transform = "scale(" + currentScale + ")";
+  }
+
+  // वेबसाइट के किसी भी फ़ोटो या वीडियो पर क्लिक करने पर फुल-स्क्रीन खोलें
+  document.addEventListener("click", function(e) {
+    if (e.target.tagName === "IMG" && e.target.id !== "modalImg") {
+      openMediaModal("img", e.target.src);
+    } else if (e.target.tagName === "VIDEO" && e.target.id !== "modalVideo") {
+      const videoSrc = e.target.currentSrc || e.target.src || (e.target.querySelector("source") && e.target.querySelector("source").src);
+      if (videoSrc) {
+        e.preventDefault();
+        openMediaModal("video", videoSrc);
+      }
+    }
+  });
+</script>
 
 </body>
 </html>
