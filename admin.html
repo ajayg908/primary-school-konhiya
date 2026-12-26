@@ -57,6 +57,10 @@
 
     <input type="text" id="title" placeholder="शीर्षक लिखें (जैसे: आज की प्रार्थना सभा)">
     <textarea id="content" rows="4" placeholder="कविता, सूचना या गतिविधि का विवरण लिखें..."></textarea>
+    <label style="display:block;margin-top:10px;font-weight:bold;">मोबाइल से फोटो चुनें (वैकल्पिक):</label>
+<input type="file" id="postImageFile" accept="image/*" style="margin:6px 0 8px;width:100%;">
+<p id="uploadStatus" style="font-size:13px;color:#123c67;margin:4px 0;"></p>
+
     <input type="url" id="imageUrl" placeholder="फोटो का लिंक (वैकल्पिक / Optional)">
     <input type="url" id="videoUrl" placeholder="YouTube वीडियो का लिंक (वैकल्पिक / Optional)">
 
@@ -90,8 +94,25 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
-
-    function getYouTubeId(url) {
+   function compressImage(file, maxWidth = 800, quality = 0.7) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        let w = img.width, h = img.height;
+        if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+   function getYouTubeId(url) {
       if (!url) return null;
       const regExp = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
       const match = url.match(regExp);
@@ -126,7 +147,7 @@
       const category = document.getElementById('category').value;
       const title = document.getElementById('title').value.trim();
       const content = document.getElementById('content').value.trim();
-      const imageUrl = document.getElementById('imageUrl').value.trim();
+      let imageUrl = document.getElementById('imageUrl').value.trim();
       const videoUrl = document.getElementById('videoUrl').value.trim();
       const postMsg = document.getElementById('postMsg');
       const btn = document.getElementById('publishBtn');
@@ -137,6 +158,14 @@
         return;
       }
 
+     const fileInput = document.getElementById("postImageFile");
+const statusText = document.getElementById("uploadStatus");
+if (fileInput && fileInput.files.length > 0) {
+  statusText.innerText = "फोटो तैयार हो रही है...";
+  imageUrl = await compressImage(fileInput.files[0]);
+  statusText.innerText = "फोटो जुड़ गई!";
+}
+ 
       btn.disabled = true;
       btn.innerText = "सेव हो रहा है...";
       try {
@@ -153,7 +182,9 @@
         document.getElementById('title').value = "";
         document.getElementById('content').value = "";
         document.getElementById('imageUrl').value = "";
-        document.getElementById('videoUrl').value = "";
+      if (fileInput) fileInput.value = "";
+if (statusText) statusText.innerText = "";
+    document.getElementById('videoUrl').value = "";
         loadPosts();
       } catch (e) {
         postMsg.className = "msg error";
